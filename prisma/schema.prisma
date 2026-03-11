@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  phone     String?
+  company   String?
+  gstin     String?
+  address   String?
+  city      String?
+  state     String   @default("Telangana")
+  pincode   String?
+  role      String   @default("CUSTOMER")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  partner Partner?
+  quotes  Quote[]
+  orders  Order[]
+  uploads Upload[]
+
+  @@map("users")
+}
+
+model Partner {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName    String
+  description    String?
+  capabilities   String
+  materials      String?
+  certifications String?
+  location       String?
+  city           String?
+  state          String?  @default("Telangana")
+  pincode        String?
+  isVerified     Boolean  @default(false)
+  rating         Float    @default(0)
+  totalOrders    Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  orders Order[]
+
+  @@map("partners")
+}
+
+model Quote {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quoteNumber String   @unique
+  status      String   @default("DRAFT")
+  totalAmount Float    @default(0)
+  currency    String   @default("INR")
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items  QuoteItem[]
+  orders Order[]
+
+  @@map("quotes")
+}
+
+model QuoteItem {
+  id           String  @id @default(cuid())
+  quoteId      String
+  quote        Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  fileName     String
+  fileUrl      String?
+  process      String
+  material     String
+  finish       String?
+  quantity     Int     @default(1)
+  unitPrice    Float   @default(0)
+  totalPrice   Float   @default(0)
+  leadTimeDays Int     @default(7)
+  specs        String?
+
+  uploads Upload[]
+
+  @@map("quote_items")
+}
+
+model Order {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quoteId           String
+  quote             Quote     @relation(fields: [quoteId], references: [id])
+  orderNumber       String    @unique
+  status            String    @default("PENDING")
+  partnerId         String?
+  partner           Partner?  @relation(fields: [partnerId], references: [id])
+  totalAmount       Float
+  currency          String    @default("INR")
+  shippingAddress   String?
+  trackingNumber    String?
+  estimatedDelivery DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@map("orders")
+}
+
+model Upload {
+  id           String     @id @default(cuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName     String
+  originalName String
+  fileSize     Int
+  fileType     String
+  filePath     String
+  quoteItemId  String?
+  quoteItem    QuoteItem? @relation(fields: [quoteItemId], references: [id])
+  createdAt    DateTime   @default(now())
+
+  @@map("uploads")
+}
+
+model ContactInquiry {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  company   String?
+  message   String
+  type      String   @default("GENERAL")
+  status    String   @default("NEW")
+  createdAt DateTime @default(now())
+
+  @@map("contact_inquiries")
+}
+
+model Newsletter {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  subscribedAt DateTime @default(now())
+  isActive     Boolean  @default(true)
+
+  @@map("newsletters")
+}
